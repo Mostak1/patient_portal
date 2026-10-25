@@ -21,6 +21,18 @@
         </nav>
 
         <div class="portal-header-actions">
+          <button
+            v-if="canInstallPwa"
+            type="button"
+            class="install-app-button"
+            @click="promptInstall"
+            aria-label="Install App"
+            title="Install American Wellness Center app on your device"
+          >
+            <i class="fas fa-download" aria-hidden="true"></i>
+            <span class="install-text">Install App</span>
+          </button>
+
           <button v-if="authState.token" type="button" @click="handleLogout" :disabled="isLoggingOut" class="logout-button" aria-label="Sign out">
             <i class="fas fa-arrow-right-from-bracket" aria-hidden="true"></i>
             <span class="logout-text">{{ isLoggingOut ? 'Signing out' : 'Sign out' }}</span>
@@ -82,17 +94,6 @@
             <i class="fas fa-prescription-bottle-medical" aria-hidden="true"></i>
           </div>
           <span>Rx</span>
-        </RouterLink>
-
-        <RouterLink 
-          class="bottom-nav-item" 
-          :class="{ active: $route.name === 'BookAppointment' }" 
-          to="/book-appointment"
-        >
-          <div class="bottom-nav-icon-wrap" style="color: #0e7490;">
-            <i class="fas fa-calendar-plus" aria-hidden="true"></i>
-          </div>
-          <span>Book</span>
         </RouterLink>
       </div>
     </nav>
@@ -184,6 +185,30 @@ export default {
       if (route.name !== 'ForcePasswordReset') router.replace({ name: 'ForcePasswordReset' })
     }
 
+    const deferredInstallPrompt = ref(null)
+    const canInstallPwa = ref(false)
+
+    const onBeforeInstallPrompt = (e) => {
+      e.preventDefault()
+      deferredInstallPrompt.value = e
+      canInstallPwa.value = true
+    }
+
+    const onAppInstalled = () => {
+      canInstallPwa.value = false
+      deferredInstallPrompt.value = null
+    }
+
+    const promptInstall = async () => {
+      if (!deferredInstallPrompt.value) return
+      deferredInstallPrompt.value.prompt()
+      const { outcome } = await deferredInstallPrompt.value.userChoice
+      if (outcome === 'accepted') {
+        canInstallPwa.value = false
+        deferredInstallPrompt.value = null
+      }
+    }
+
     if (typeof window !== 'undefined') {
       window.addEventListener('patient-portal:session-expired', handleSessionExpired)
       window.addEventListener('patient-portal:must-reset-password', handleMustResetPassword)
@@ -193,6 +218,8 @@ export default {
       if (typeof window !== 'undefined') {
         window.addEventListener('scroll', onScroll, { passive: true })
         window.addEventListener('resize', onScroll, { passive: true })
+        window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt)
+        window.addEventListener('appinstalled', onAppInstalled)
         setTimeout(updateActiveSection, 150)
       }
     })
@@ -202,6 +229,8 @@ export default {
         window.removeEventListener('patient-portal:session-expired', handleSessionExpired)
         window.removeEventListener('scroll', onScroll)
         window.removeEventListener('resize', onScroll)
+        window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt)
+        window.removeEventListener('appinstalled', onAppInstalled)
       }
       if (manualScrollTimeout) clearTimeout(manualScrollTimeout)
     })
@@ -254,6 +283,8 @@ export default {
       activeSection,
       isNavActive,
       scrollToSection,
+      canInstallPwa,
+      promptInstall,
       handleLogout: async () => {
         if (isLoggingOut.value) return
         isLoggingOut.value = true
@@ -383,6 +414,34 @@ export default {
 .logout-button:disabled { 
   cursor: wait; 
   opacity: .62; 
+}
+
+.install-app-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 38px;
+  padding: 0.45rem 0.85rem;
+  background: #0e7490;
+  color: #fff;
+  border: 1px solid #0e7490;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  font-weight: 750;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  box-shadow: 0 2px 6px rgba(14, 116, 144, 0.2);
+  touch-action: manipulation;
+}
+
+.install-app-button:hover {
+  background: #155e75;
+  border-color: #155e75;
+  transform: translateY(-1px);
+}
+
+.install-app-button:active {
+  transform: translateY(1px) scale(0.98);
 }
 
 .portal-main { 
@@ -526,7 +585,8 @@ export default {
     height: 36px; 
   }
 
-  .portal-header-actions { margin-left: auto; }
+  .portal-header-actions { margin-left: auto; gap: .45rem; }
+  .install-app-button { min-height: 34px; padding: .4rem .65rem; font-size: .74rem; border-radius: 8px; }
   .logout-button { min-height: 34px; padding: .4rem .65rem; font-size: .74rem; border-radius: 8px; }
 
   /* Account for bottom navigation dock */
