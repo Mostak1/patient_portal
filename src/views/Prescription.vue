@@ -30,9 +30,10 @@
           <PrescriptionPatientInfo :prescription="prescription" />
 
           <!-- Main Clinical Body -->
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+          <div class="grid grid-cols-12 gap-2 sm:gap-6">
             <!-- Left Column: C/C, O/E, Dx, Investigations -->
             <PrescriptionClinicalHistory
+              class="col-span-4 sm:col-span-3"
               :prescription="prescription"
               :chief-complaints="chiefComplaints"
               :disease-histories="diseaseHistories"
@@ -41,6 +42,7 @@
 
             <!-- Right Column: Rx Medicines, Therapies, Advice, Follow-up -->
             <PrescriptionRxPlan
+              class="col-span-8 sm:col-span-9"
               :prescription="prescription"
               :prescribed-medicines="prescribedMedicines"
               :therapies="therapies"
@@ -64,10 +66,13 @@
     <div class="flex justify-center gap-4 mt-6 mb-6">
       <button
         type="button"
-        class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded flex items-center gap-2 prescription-download-button"
+        class="bg-green-600 hover:bg-green-700 disabled:opacity-60 disabled:cursor-not-allowed text-white px-5 py-2.5 rounded-lg flex items-center gap-2 font-semibold shadow-sm transition-all prescription-download-button"
+        :disabled="isDownloadingPdf"
         @click="downloadPrescription"
       >
-        <i class="fas fa-download" aria-hidden="true"></i> Download PDF
+        <i v-if="isDownloadingPdf" class="fas fa-spinner fa-spin" aria-hidden="true"></i>
+        <i v-else class="fas fa-download" aria-hidden="true"></i>
+        <span>{{ isDownloadingPdf ? 'Generating PDF...' : 'Download PDF' }}</span>
       </button>
     </div>
   </div>
@@ -91,6 +96,7 @@ const router = useRouter()
 const prescriptionData = ref(null)
 const businessLogo = ref('/awc_logo.png')
 const isLoading = ref(false)
+const isDownloadingPdf = ref(false)
 const error = ref('')
 
 const goBack = () => router.push({ name: 'Dashboard', hash: '#prescriptions' })
@@ -172,20 +178,63 @@ onMounted(() => {
 
 // PDF Generation
 const downloadPrescription = async () => {
-  if (!prescriptionData.value) {
-    console.error('No prescription data available for PDF generation')
-    return
-  }
+  if (!prescriptionData.value || isDownloadingPdf.value) return
 
   const element = document.querySelector('.prescription-container')
   if (!element) return
+
+  isDownloadingPdf.value = true
 
   try {
     const canvas = await html2canvas(element, {
       scale: 2,
       useCORS: true,
+      allowTaint: true,
+      imageTimeout: 8000,
       backgroundColor: '#ffffff',
-      logging: false
+      logging: false,
+      windowWidth: 1200,
+      onclone: (clonedDoc) => {
+        const container = clonedDoc.querySelector('.prescription-container')
+        if (container) {
+          container.style.width = '794px'
+          container.style.height = 'auto'
+          container.style.minHeight = '1123px'
+          container.style.maxWidth = '794px'
+          container.style.margin = '0'
+          container.style.padding = '0'
+          container.style.display = 'flex'
+          container.style.flexDirection = 'column'
+          container.style.justifyContent = 'space-between'
+          container.style.boxShadow = 'none'
+          container.style.borderRadius = '0'
+          container.style.border = 'none'
+          container.style.overflow = 'visible'
+        }
+        const content = clonedDoc.querySelector('.prescription-content')
+        if (content) {
+          content.style.flex = '1 0 auto'
+          content.style.padding = '1rem 1.75rem 1rem'
+        }
+        const footerContainer = clonedDoc.querySelector('.prescription-footer-container')
+        if (footerContainer) {
+          footerContainer.style.width = '100%'
+          footerContainer.style.marginTop = 'auto'
+          footerContainer.style.marginBottom = '0'
+          footerContainer.style.padding = '0'
+          footerContainer.style.display = 'block'
+          footerContainer.style.visibility = 'visible'
+        }
+        const footerBar = clonedDoc.querySelector('.prescription-footer')
+        if (footerBar) {
+          footerBar.style.width = '100%'
+          footerBar.style.margin = '0'
+          footerBar.style.borderRadius = '0'
+          footerBar.style.backgroundColor = '#269E9A'
+          footerBar.style.display = 'block'
+          footerBar.style.visibility = 'visible'
+        }
+      }
     })
 
     const imgData = canvas.toDataURL('image/png')
@@ -199,13 +248,9 @@ const downloadPrescription = async () => {
     const pageHeight = 297
     const imgHeight = (canvas.height * pdfWidth) / canvas.width
 
-    if (imgHeight <= pageHeight) {
-      doc.addImage(imgData, 'PNG', 0, 0, pdfWidth, imgHeight)
-    } else if (imgHeight <= pageHeight * 1.35) {
-      const scale = (pageHeight - 4) / imgHeight
-      const scaledWidth = pdfWidth * scale
-      const xOffset = (pdfWidth - scaledWidth) / 2
-      doc.addImage(imgData, 'PNG', xOffset, 2, scaledWidth, pageHeight - 4)
+    if (imgHeight <= pageHeight * 1.35) {
+      // Anchored flush to 0, 0 with full 210mm width and 297mm height (zero margins on sides and bottom)
+      doc.addImage(imgData, 'PNG', 0, 0, pdfWidth, pageHeight)
     } else {
       let heightLeft = imgHeight
       let position = 0
@@ -224,6 +269,8 @@ const downloadPrescription = async () => {
     doc.save(`Prescription_${prescription.value.prescription_number || 'unknown'}.pdf`)
   } catch (err) {
     console.error('PDF generation failed:', err)
+  } finally {
+    isDownloadingPdf.value = false
   }
 }
 </script>
@@ -339,7 +386,7 @@ const downloadPrescription = async () => {
   .prescription-page-toolbar { width: min(100% - 1.5rem, 840px); align-items: flex-start; flex-direction: column; }
   .prescription-wrapper { width: 100%; max-width: 100%; overflow-x: hidden; }
   .prescription-container { width: 100%; height: auto; min-height: 0; margin: 0; overflow: visible; box-shadow: none; border-radius: 0; }
-  .prescription-content { padding: 1rem !important; }
+  .prescription-content { padding: 0.65rem 0.5rem !important; }
   .prescription-loading { min-height: 300px; padding: 2.5rem 1rem; }
   .background-image { display: none; }
   .flex.justify-center.gap-4 { flex-wrap: wrap; }
