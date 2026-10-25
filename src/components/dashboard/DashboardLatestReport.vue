@@ -191,7 +191,20 @@ const resultStatusLabel = status => ({ normal: 'Within recorded range', attentio
 }
 .latest-report-card h3 { margin: 1.2rem 0 .25rem; color: #fff; font-size: 1.25rem; }
 .latest-report-card p { margin: 0 0 1.4rem; color: #bed0dc; font-size: .82rem; }
-.report-type { color: #a7e6dc; font-size: .74rem; font-weight: 700; }
+.report-card-topline {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.report-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #a7e6dc;
+  font-size: .74rem;
+  font-weight: 700;
+}
 
 .result-summary-list { padding: 1.1rem 1.25rem; }
 .compact-heading { 

@@ -7,25 +7,46 @@ const PATIENT_KEY = 'patient_portal_patient'
 const EXPIRY_KEY = 'patient_portal_expires_at'
 const MUST_RESET_KEY = 'patient_portal_must_reset_password'
 
-export const authState = reactive({
-  token: sessionStorage.getItem(TOKEN_KEY) || '',
-  patient: readJson(PATIENT_KEY),
-  expiresAt: sessionStorage.getItem(EXPIRY_KEY) || '',
-  mustResetPassword: sessionStorage.getItem(MUST_RESET_KEY) === 'true',
-})
+function getStoredItem(key) {
+  try {
+    const localVal = localStorage.getItem(key)
+    if (localVal !== null) return localVal
+    // Seamless one-time migration from sessionStorage
+    const sessionVal = sessionStorage.getItem(key)
+    if (sessionVal !== null) {
+      localStorage.setItem(key, sessionVal)
+      sessionStorage.removeItem(key)
+      return sessionVal
+    }
+  } catch {
+    // fallback if storage disabled
+  }
+  return null
+}
 
 function readJson(key) {
   try {
-    return JSON.parse(sessionStorage.getItem(key) || 'null')
+    const raw = getStoredItem(key)
+    return raw ? JSON.parse(raw) : null
   } catch {
     return null
   }
 }
 
+export const authState = reactive({
+  token: getStoredItem(TOKEN_KEY) || '',
+  patient: readJson(PATIENT_KEY),
+  expiresAt: getStoredItem(EXPIRY_KEY) || '',
+  mustResetPassword: getStoredItem(MUST_RESET_KEY) === 'true',
+})
+
 export function isSessionValid() {
   if (!authState.token) return false
+  // If no expiresAt is configured, session persists indefinitely until explicit logout
   if (!authState.expiresAt) return true
-  const valid = new Date(authState.expiresAt).getTime() > Date.now()
+  const expiryTime = new Date(authState.expiresAt).getTime()
+  if (isNaN(expiryTime)) return true
+  const valid = expiryTime > Date.now()
   if (!valid) clearSession()
   return valid
 }
@@ -35,10 +56,18 @@ export function clearSession() {
   authState.patient = null
   authState.expiresAt = ''
   authState.mustResetPassword = false
-  sessionStorage.removeItem(TOKEN_KEY)
-  sessionStorage.removeItem(PATIENT_KEY)
-  sessionStorage.removeItem(EXPIRY_KEY)
-  sessionStorage.removeItem(MUST_RESET_KEY)
+  try {
+    localStorage.removeItem(TOKEN_KEY)
+    localStorage.removeItem(PATIENT_KEY)
+    localStorage.removeItem(EXPIRY_KEY)
+    localStorage.removeItem(MUST_RESET_KEY)
+    sessionStorage.removeItem(TOKEN_KEY)
+    sessionStorage.removeItem(PATIENT_KEY)
+    sessionStorage.removeItem(EXPIRY_KEY)
+    sessionStorage.removeItem(MUST_RESET_KEY)
+  } catch {
+    // ignore
+  }
 }
 
 export function saveSession(data) {
@@ -47,10 +76,18 @@ export function saveSession(data) {
   authState.expiresAt = data.expires_at || ''
   authState.mustResetPassword = Boolean(data.must_reset_password)
 
-  sessionStorage.setItem(TOKEN_KEY, authState.token)
-  sessionStorage.setItem(PATIENT_KEY, JSON.stringify(authState.patient))
-  sessionStorage.setItem(EXPIRY_KEY, authState.expiresAt)
-  sessionStorage.setItem(MUST_RESET_KEY, authState.mustResetPassword ? 'true' : 'false')
+  try {
+    localStorage.setItem(TOKEN_KEY, authState.token)
+    localStorage.setItem(PATIENT_KEY, JSON.stringify(authState.patient))
+    localStorage.setItem(EXPIRY_KEY, authState.expiresAt)
+    localStorage.setItem(MUST_RESET_KEY, authState.mustResetPassword ? 'true' : 'false')
+    sessionStorage.removeItem(TOKEN_KEY)
+    sessionStorage.removeItem(PATIENT_KEY)
+    sessionStorage.removeItem(EXPIRY_KEY)
+    sessionStorage.removeItem(MUST_RESET_KEY)
+  } catch {
+    // ignore
+  }
 }
 
 export const portalApi = axios.create()
@@ -76,7 +113,11 @@ portalApi.interceptors.response.use(
       }
     } else if (error.response?.status === 403 && error.response?.data?.must_reset_password) {
       authState.mustResetPassword = true
-      sessionStorage.setItem(MUST_RESET_KEY, 'true')
+      try {
+        localStorage.setItem(MUST_RESET_KEY, 'true')
+      } catch {
+        // ignore
+      }
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('patient-portal:must-reset-password'))
       }
@@ -178,10 +219,11 @@ export async function getBookingLocations() {
   return response.data
 }
 
-export async function getBookingDoctors(locationId = null) {
-  const response = await portalApi.get(API_URLS.portalBookingDoctors, {
-    params: { location_id: locationId },
-  })
+export async function getBookingDoctors(locationId = null, calendarDate = null) {
+  const params = {}
+  if (locationId) params.location_id = locationId
+  if (calendarDate) params.calendar_date = calendarDate
+  const response = await portalApi.get(API_URLS.portalBookingDoctors, { params })
   return response.data
 }
 
