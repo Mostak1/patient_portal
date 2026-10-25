@@ -47,7 +47,7 @@
               :type="showPassword ? 'text' : 'password'"
               required
               autocomplete="new-password"
-              placeholder="At least 8 characters"
+              placeholder="Minimum 5 characters"
             >
             <button
               type="button"
@@ -65,23 +65,7 @@
           <ul class="rules-list">
             <li :class="{ met: rules.length }">
               <i :class="rules.length ? 'fas fa-check-circle' : 'far fa-circle'"></i>
-              At least 8 characters
-            </li>
-            <li :class="{ met: rules.uppercase }">
-              <i :class="rules.uppercase ? 'fas fa-check-circle' : 'far fa-circle'"></i>
-              Uppercase letter
-            </li>
-            <li :class="{ met: rules.lowercase }">
-              <i :class="rules.lowercase ? 'fas fa-check-circle' : 'far fa-circle'"></i>
-              Lowercase letter
-            </li>
-            <li :class="{ met: rules.number }">
-              <i :class="rules.number ? 'fas fa-check-circle' : 'far fa-circle'"></i>
-              Number (0-9)
-            </li>
-            <li :class="{ met: rules.special }">
-              <i :class="rules.special ? 'fas fa-check-circle' : 'far fa-circle'"></i>
-              Special symbol (@$!%*#?&_-)
+              Minimum 5 characters
             </li>
           </ul>
         </div>
@@ -148,21 +132,13 @@ onMounted(() => {
 const rules = computed(() => {
   const pwd = newPassword.value
   return {
-    length: pwd.length >= 8,
-    uppercase: /[A-Z]/.test(pwd),
-    lowercase: /[a-z]/.test(pwd),
-    number: /[0-9]/.test(pwd),
-    special: /[@$!%*#?&_\-]/.test(pwd),
+    length: pwd.length >= 5,
   }
 })
 
 const isPasswordValid = computed(() => {
   return (
     rules.value.length &&
-    rules.value.uppercase &&
-    rules.value.lowercase &&
-    rules.value.number &&
-    rules.value.special &&
     confirmPassword.value.length > 0 &&
     token.value.length > 0
   )

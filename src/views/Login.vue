@@ -45,7 +45,7 @@
               v-model.trim="patientId" 
               required 
               autocomplete="username" 
-              placeholder="e.g. CO2294087" 
+              placeholder="e.g. CO*******" 
               :aria-invalid="Boolean(error && !patientId)" 
               aria-describedby="patient-id-help"
             >

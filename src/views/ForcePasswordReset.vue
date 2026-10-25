@@ -29,7 +29,7 @@
               :type="showPassword ? 'text' : 'password'"
               required
               autocomplete="new-password"
-              placeholder="At least 8 characters"
+              placeholder="Minimum 5 characters"
               aria-describedby="password-rules"
             >
             <button
@@ -45,27 +45,11 @@
 
         <!-- Password Strength Indicators -->
         <div id="password-rules" class="password-rules-card">
-          <p class="rules-title"><i class="fas fa-info-circle"></i> Password must contain:</p>
+          <p class="rules-title"><i class="fas fa-info-circle"></i> Password requirement:</p>
           <ul class="rules-list">
             <li :class="{ met: rules.length }">
               <i :class="rules.length ? 'fas fa-check-circle' : 'far fa-circle'"></i>
-              At least 8 characters
-            </li>
-            <li :class="{ met: rules.uppercase }">
-              <i :class="rules.uppercase ? 'fas fa-check-circle' : 'far fa-circle'"></i>
-              At least one uppercase letter (A-Z)
-            </li>
-            <li :class="{ met: rules.lowercase }">
-              <i :class="rules.lowercase ? 'fas fa-check-circle' : 'far fa-circle'"></i>
-              At least one lowercase letter (a-z)
-            </li>
-            <li :class="{ met: rules.number }">
-              <i :class="rules.number ? 'fas fa-check-circle' : 'far fa-circle'"></i>
-              At least one number (0-9)
-            </li>
-            <li :class="{ met: rules.special }">
-              <i :class="rules.special ? 'fas fa-check-circle' : 'far fa-circle'"></i>
-              At least one special character (@$!%*#?&_-)
+              Minimum 5 characters
             </li>
           </ul>
         </div>
@@ -122,21 +106,13 @@ const successMessage = ref('')
 const rules = computed(() => {
   const pwd = newPassword.value
   return {
-    length: pwd.length >= 8,
-    uppercase: /[A-Z]/.test(pwd),
-    lowercase: /[a-z]/.test(pwd),
-    number: /[0-9]/.test(pwd),
-    special: /[@$!%*#?&_\-]/.test(pwd),
+    length: pwd.length >= 5,
   }
 })
 
 const isPasswordValid = computed(() => {
   return (
     rules.value.length &&
-    rules.value.uppercase &&
-    rules.value.lowercase &&
-    rules.value.number &&
-    rules.value.special &&
     confirmPassword.value.length > 0
   )
 })
@@ -144,7 +120,7 @@ const isPasswordValid = computed(() => {
 const handleUpdatePassword = async () => {
   error.value = ''
   if (!isPasswordValid.value) {
-    error.value = 'Please ensure all password criteria are satisfied.'
+    error.value = 'Password must be at least 5 characters.'
     return
   }
   if (newPassword.value !== confirmPassword.value) {
