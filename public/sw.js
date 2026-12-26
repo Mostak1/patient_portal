@@ -1,4 +1,4 @@
-const CACHE_NAME = 'awc-portal-v2';
+const CACHE_NAME = 'awc-portal-v3';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
@@ -54,7 +54,11 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).catch(() => {
-        return caches.match('/index.html') || caches.match('/');
+        // caches.match() returns a Promise (always truthy), so the old `||` never fell through.
+        // Resolve to a real Response, or a plain offline message, so respondWith() never gets undefined.
+        return caches.match('/index.html')
+          .then((cached) => cached || caches.match('/'))
+          .then((cached) => cached || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } }));
       })
     );
     return;

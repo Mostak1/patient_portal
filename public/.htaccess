@@ -1,0 +1,13 @@
+# Vue Router (history mode): send unknown paths such as /login and /dashboard to index.html
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Serve real files and folders as they are
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Everything else goes to the SPA entry point
+  RewriteRule ^ index.html [L]
+</IfModule>
