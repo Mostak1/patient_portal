@@ -103,7 +103,10 @@
         <span>American Wellness Center</span>
         <small>Educational information and clinician-recorded guidance</small>
       </div>
-      <small>© {{ currentYear }} AWC. All rights reserved.</small>
+      <div class="portal-footer-end">
+        <small>© {{ currentYear }} AWC. All rights reserved.</small>
+        <small v-if="poweredByText" class="portal-powered-by">{{ poweredByText }}</small>
+      </div>
     </footer>
   </div>
 </template>
@@ -121,6 +124,8 @@ export default {
     const isLoggingOut = ref(false)
     const logo = '/logo_hr-1.webp'
     const currentYear = new Date().getFullYear()
+    // Same wording as the ERP print footer. Set VITE_POWERED_BY_TEXT= (empty) to hide it.
+    const poweredByText = import.meta.env.VITE_POWERED_BY_TEXT ?? 'Powered by Mavic IT WA: 01347552131'
     const activeSection = ref('#overview')
 
     let isManualScrolling = false
@@ -277,6 +282,7 @@ export default {
       route,
       logo,
       currentYear,
+      poweredByText,
       mainClasses,
       authState,
       isLoggingOut,
@@ -540,6 +546,8 @@ export default {
 .portal-footer div { display: grid; gap: .22rem; }
 .portal-footer span { color: #335d6f; font-weight: 750; }
 .portal-footer small { font-size: .7rem; }
+.portal-footer-end { display: grid; gap: .22rem; justify-items: end; text-align: right; }
+.portal-powered-by { color: #335d6f; font-weight: 650; }
 
 .skip-link { 
   position: fixed; 
@@ -601,10 +609,11 @@ export default {
   }
 
   .portal-footer { 
-    flex-direction: column; 
-    padding: 1rem .75rem calc(5rem + env(safe-area-inset-bottom)); 
+    flex-direction: column;
+    padding: 1rem .75rem calc(5rem + env(safe-area-inset-bottom));
     text-align: center;
   }
+  .portal-footer-end { justify-items: center; text-align: center; }
 }
 
 @media (prefers-reduced-motion: reduce) { 
