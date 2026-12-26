@@ -80,7 +80,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { API_URLS } from '../config/api'
+import { API_URLS, HISTORY_MONTHS } from '../config/api'
 import { authState, portalApi } from '../services/portalApi'
 import DashboardHero from '../components/dashboard/DashboardHero.vue'
 import DashboardUrgentAlert from '../components/dashboard/DashboardUrgentAlert.vue'
@@ -158,7 +158,9 @@ const loadDashboard = async () => {
   loading.value = true
   error.value = ''
   try {
-    const response = await portalApi.get(API_URLS.portalDashboard)
+    const response = await portalApi.get(API_URLS.portalDashboard, {
+      params: { history_months: HISTORY_MONTHS },
+    })
     data.value = response.data.data || {}
   } catch (requestError) {
     error.value = requestError.response?.status === 401

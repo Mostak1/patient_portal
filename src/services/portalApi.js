@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { reactive } from 'vue'
-import { API_URLS } from '../config/api'
+import { API_URLS, HISTORY_MONTHS } from '../config/api'
 
 const TOKEN_KEY = 'patient_portal_token'
 const PATIENT_KEY = 'patient_portal_patient'
@@ -250,7 +250,9 @@ export async function bookAppointment(bookingData) {
 }
 
 export async function getMyAppointments() {
-  const response = await portalApi.get(API_URLS.portalMyAppointments)
+  const response = await portalApi.get(API_URLS.portalMyAppointments, {
+    params: { history_months: HISTORY_MONTHS },
+  })
   return response.data
 }
 

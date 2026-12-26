@@ -3,6 +3,9 @@ export const API_BASE_URL =
 const WEB_BASE_URL = API_BASE_URL.replace(/\/index\.php\/api$/, '').replace(/\/api$/, '')
 const BARCODE_BASE_URL = 'https://barcode.tec-it.com/barcode.ashx'
 
+// How many months of appointments, lab reports and prescriptions to show (1-24, default 2).
+export const HISTORY_MONTHS = Math.min(24, Math.max(1, Number(import.meta.env.VITE_HISTORY_MONTHS) || 2))
+
 export const API_URLS = {
   // Authentication & Credential Lifecycle
   portalLogin: `${API_BASE_URL}/patient-portal/login`,
