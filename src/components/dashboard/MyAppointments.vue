@@ -263,6 +263,8 @@ const getStatusIcon = (status) => {
       return 'fas fa-clipboard-check'
     case 'cancelled':
       return 'fas fa-circle-xmark'
+    case 'missed':
+      return 'fas fa-calendar-xmark'
     default:
       return 'fas fa-hourglass-half'
   }
@@ -461,6 +463,11 @@ const getStatusIcon = (status) => {
 .badge-danger {
   background: #fee2e2;
   color: #991b1b;
+}
+
+.badge-secondary {
+  background: #f1f5f9;
+  color: #475569;
 }
 
 .card-main {
